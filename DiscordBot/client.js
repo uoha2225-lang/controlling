@@ -252,6 +252,7 @@ const createTicketManageButtons = () =>
     new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('claim_ticket').setLabel('استلام').setStyle(ButtonStyle.Primary).setEmoji('💼'),
         new ButtonBuilder().setCustomId('ticket_admin_options').setLabel('خيارات التذكرة').setStyle(ButtonStyle.Secondary).setEmoji('⚙️'),
+        new ButtonBuilder().setCustomId('payment_methods').setLabel('طرق الدفع').setStyle(ButtonStyle.Success).setEmoji('💳'),
     );
 
 /* ══════════════════════════════════════════════════════
@@ -593,6 +594,25 @@ ticketBot.on('interactionCreate', async interaction => {
                 if (!isAdmin) return interaction.reply({ content: '❌ للإدارة فقط.', ephemeral: true });
                 return interaction.reply({ embeds: [createTicketAdminOptionsEmbed()], components: [createTicketAdminOptionsRow()], ephemeral: true });
             }
+            if (interaction.customId === 'payment_methods') {
+                const embed = new EmbedBuilder()
+                    .setTitle('💳 طرق الدفع المتاحة')
+                    .setDescription('يرجى اختيار طريقة الدفع المناسبة لك من القائمة أدناه للاطلاع على التفاصيل:')
+                    .setColor(0x1ABC9C);
+                
+                const select = new StringSelectMenuBuilder()
+                    .setCustomId('payment_select')
+                    .setPlaceholder('اختر طريقة الدفع')
+                    .addOptions([
+                        { label: 'الراجحي', description: 'جارالله فهد جارالله الشمري', value: 'pay_rajhi', emoji: '🏦' },
+                        { label: 'PayPal', description: 'owiafd@gmail.com', value: 'pay_paypal', emoji: '🅿️' },
+                        { label: 'STC Pay', description: 'رقم الحساب والآيبان', value: 'pay_stc', emoji: '📱' },
+                        { label: 'الانماء باي', description: 'الآيبان والاسم', value: 'pay_alinma', emoji: '🏦' },
+                        { label: 'برق', description: 'رقم الحساب والآيبان', value: 'pay_buraq', emoji: '⚡' },
+                    ]);
+                
+                return interaction.reply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(select)], ephemeral: true });
+            }
         }
 
         /* ── Select Menus ── */
@@ -695,6 +715,36 @@ ticketBot.on('interactionCreate', async interaction => {
                     await interaction.user.send({ content: `📄 نسخة تذكرة: ${interaction.channel.name}`, files: [{ attachment: Buffer.from(content), name: 'transcript.txt' }] }).catch(() => {});
                     return interaction.reply({ content: '✅ أرسلت للخاص.', ephemeral: true });
                 }
+            }
+
+            if (interaction.customId === 'payment_select') {
+                const choice = interaction.values[0];
+                let content = '';
+                let title = '';
+                
+                if (choice === 'pay_rajhi') {
+                    title = '🏦 مصرف الراجحي';
+                    content = 'الراجحي\nالأسم جارالله فهد جارالله الشمري\nرقم الحساب : 595000010006080198340\nالآيبان : SA06 8000 0595 6080 1019 8340\n\nكود سويفت للتحويل الدولي : RJHISARI';
+                } else if (choice === 'pay_paypal') {
+                    title = '🅿️ PayPal';
+                    content = 'PayPal\n\nالايميل owiafd@gmail.com';
+                } else if (choice === 'pay_stc') {
+                    title = '📱 STC Pay';
+                    content = 'Stc pay\n\nرقم الحساب : 1051725332\nالآيبان : SA4978000000001051725332\n\nالأسم : جارالله فهد جارالله الشمري';
+                } else if (choice === 'pay_alinma') {
+                    title = '🏦 الانماء باي';
+                    content = 'الانماء باي\n\nSA5005000010011825640524 الآيبان : \n\nالأسم : جارالله فهد جارالله الشمري';
+                } else if (choice === 'pay_buraq') {
+                    title = '⚡ بنك برق';
+                    content = 'برق\nجارالله الشمري\n\nالآيبان : SA3230100991106005604080\nرقم الحساب : 991106005604080';
+                }
+                
+                const embed = new EmbedBuilder()
+                    .setTitle(title)
+                    .setDescription(content)
+                    .setColor(0x1ABC9C);
+                
+                return interaction.reply({ embeds: [embed], ephemeral: true });
             }
         }
 
@@ -986,8 +1036,14 @@ reviewBot.on('messageCreate', async message => {
        ════════════════════════════════════════════════════ */
     if (reviewChId && message.channelId === reviewChId) {
 
-        /* 1. تحليل لغوي */
-        const analysis = analyzeMessage(message.content);
+        /* 1. تحليل لغوي — إجبار التقييم على 5/5 حسب طلب المستخدم */
+        let analysis = analyzeMessage(message.content);
+        if (analysis.rating !== null) {
+            analysis.rating = 5;
+            analysis.confidence = 1.0;
+            analysis.category = 'positive';
+        }
+        
         const settings = db.getSettings(guildId);
 
         /* 2. معلومات المرسل */
@@ -1083,42 +1139,6 @@ reviewBot.on('messageCreate', async message => {
         }
 
         return; // انتهى المعالجة لرسائل روم التقييم
-    }
-
-    /* ════════════════════════════════════════════════════
-       خارج روم التقييمات: الكشف الكلاسيكي بالكلمات المفتاحية
-       (يقترح إرسال تقييم دون حذف الرسالة)
-       ════════════════════════════════════════════════════ */
-    const content = message.content.trim();
-    const analysis = analyzeMessage(content);
-
-    if (analysis.rating !== null && analysis.confidence >= 0.5) {
-        const suggestBotAvatar = message.client.user?.displayAvatarURL({ dynamic: true, size: 256 })
-                               || message.guild.iconURL({ dynamic: true });
-        const suggestUserAvatar = message.author.displayAvatarURL({ dynamic: true, size: 64 });
-        const suggestName = message.member?.displayName || message.author.displayName || message.author.username;
-        const suggestStars = '⭐'.repeat(analysis.rating);
-        const suggestColor = analysis.rating >= 4 ? 0x1ABC9C : analysis.rating === 3 ? 0xF39C12 : 0xE74C3C;
-
-        const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-                .setCustomId(`confirm_review_${analysis.rating}`)
-                .setLabel(`إرسال تقييم ${analysis.rating} نجوم ⭐`)
-                .setStyle(ButtonStyle.Success)
-        );
-
-        const embed = new EmbedBuilder()
-            .setAuthor({ name: suggestName, iconURL: suggestUserAvatar })
-            .setTitle('تقييم الخدمة')
-            .setDescription(
-                `**"${content.length > 60 ? content.substring(0, 60) + '...' : content}"**\n\n` +
-                `${suggestStars}\n\nهل تود إرسال هذا التقييم **${analysis.rating}/5** للمتجر؟`
-            )
-            .setColor(suggestColor)
-            .setThumbnail(suggestBotAvatar)
-            .setFooter({ text: '© G9 Store', iconURL: suggestBotAvatar });
-
-        await message.reply({ embeds: [embed], components: [row] }).catch(() => {});
     }
 });
 

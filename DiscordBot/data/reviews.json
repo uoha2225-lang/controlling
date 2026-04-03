@@ -118,5 +118,35 @@
     "timestamp": "2026-04-01T20:33:21.824Z",
     "messageId": "1488999739977633912",
     "avatarURL": "https://cdn.discordapp.com/avatars/1359245683936329788/71e08f74d7fffb9e36e0c186dd23c6da.webp?size=256"
+  },
+  {
+    "id": "1775255933947_wgi04",
+    "guildId": "1371135618851278958",
+    "userId": "1359245683936329788",
+    "username": "_r.1.",
+    "displayName": "!    #The General Cinedy",
+    "channelId": "1488507547714584679",
+    "rating": 5,
+    "originalText": "nice",
+    "confidence": 1,
+    "category": "positive",
+    "timestamp": "2026-04-03T22:38:53.947Z",
+    "messageId": "1489756119000940734",
+    "avatarURL": "https://cdn.discordapp.com/avatars/1359245683936329788/71e08f74d7fffb9e36e0c186dd23c6da.webp?size=256"
+  },
+  {
+    "id": "1775255964639_coant",
+    "guildId": "1371135618851278958",
+    "userId": "1359245683936329788",
+    "username": "_r.1.",
+    "displayName": "!    #The General Cinedy",
+    "channelId": "1488507547714584679",
+    "rating": 5,
+    "originalText": "nice 5/5",
+    "confidence": 1,
+    "category": "positive",
+    "timestamp": "2026-04-03T22:39:24.639Z",
+    "messageId": "1489756236629934181",
+    "avatarURL": "https://cdn.discordapp.com/avatars/1359245683936329788/71e08f74d7fffb9e36e0c186dd23c6da.webp?size=256"
   }
 ]
